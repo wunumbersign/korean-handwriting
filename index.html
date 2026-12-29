@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>韓文方框正楷手寫驗收器</title>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --text: #1e293b;
+        --muted: #64748b;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --ok: #16a34a;
+        --bad: #dc2626;
+        --border: #cbd5e1;
+        --grid-line: #e2e8f0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
+          "Noto Sans KR", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 16px;
+      }
+
+      .app {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      button.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        font-weight: 600;
+      }
+
+      button.primary:hover {
+        background: var(--primary-hover);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        margin-bottom: 14px;
+      }
+
+      .config-panel {
+        display: none;
+        margin-bottom: 14px;
+      }
+
+      .config-panel.open {
+        display: block;
+      }
+
+      .config-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      .config-row input {
+        flex: 1;
+        min-width: 240px;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.9rem;
+      }
+
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .prompt-box {
+        text-align: center;
+        padding: 12px 8px 16px;
+      }
+
+      .meaning-zh {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .meaning-jp {
+        font-size: 1.05rem;
+        color: var(--muted);
+      }
+
+      .boxes-wrap {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin: 18px 0;
+      }
+
+      .char-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .canvas-frame {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        border: 2px solid #475569;
+        border-radius: 10px;
+        background-color: #fff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cline x1='75' y1='0' x2='75' y2='150' stroke='%23cbd5e1' stroke-width='1' stroke-dasharray='4 4'/%3E%3Cline x1='0' y1='75' x2='150' y2='75' stroke='%23cbd5e1' stroke-width='1' stroke-dasharray='4 4'/%3E%3C/svg%3E");
+        background-size: 100% 100%;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      .canvas-frame.ok {
+        border-color: var(--ok);
+        box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+      }
+      .canvas-frame.bad {
+        border-color: var(--bad);
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+      }
+
+      canvas {
+        display: block;
+        width: 150px;
+        height: 150px;
+        cursor: crosshair;
+        touch-action: none;
+      }
+
+      .box-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .box-actions button {
+        padding: 4px 10px;
+        font-size: 0.8rem;
+      }
+
+      .actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+
+      .result-box {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: none;
+      }
+
+      .result-box.show {
+        display: block;
+      }
+      .result-ok {
+        color: var(--ok);
+        font-weight: 700;
+      }
+      .result-bad {
+        color: var(--bad);
+        font-weight: 700;
+      }
+
+      .status-line {
+        font-size: 0.86rem;
+        color: var(--muted);
+        margin-top: 8px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>韓文方框正楷手寫驗收器</h1>
+        <div class="toolbar">
+          <button id="toggleConfigBtn">設定 API</button>
+          <button id="syncBtn">同步試算表</button>
+        </div>
+      </header>
+
+      <section id="configPanel" class="card config-panel">
+        <div style="font-size: 0.9rem; font-weight: 600">
+          Google Apps Script 網頁應用程式網址（/exec）
+        </div>
+        <div class="config-row">
+          <input
+            id="apiUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+          />
+          <button id="saveApiBtn" class="primary">儲存並同步</button>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--muted); margin-top: 6px">
+          網址會保存在你的瀏覽器 localStorage 中。若要更換試算表，重新貼上新的
+          /exec 網址即可。
+        </div>
+      </section>
+
+      <main class="card">
+        <div class="meta">
+          <span id="progressText">第 1 / 1 題</span>
+          <span id="failText">錯誤次數：0｜上次複習：-</span>
+        </div>
+
+        <div class="prompt-box">
+          <div id="meaningZh" class="meaning-zh">載入中...</div>
+          <div id="meaningJp" class="meaning-jp"></div>
+        </div>
+
+        <div id="boxesWrap" class="boxes-wrap"></div>
+
+        <div class="actions">
+          <button id="clearAllBtn">全部清除</button>
+          <button id="submitBtn" class="primary">送出檢查</button>
+          <button id="showAnswerBtn">顯示答案</button>
+          <button id="nextBtn">下一題</button>
+        </div>
+
+        <div id="resultBox" class="result-box"></div>
+        <div id="statusLine" class="status-line">
+          尚未連線 API，目前使用內建範例題（축제）。
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const STORAGE_KEY_API = "kr_handwriting_api_url";
+      const DEFAULT_WORDS = [
+        {
+          id: 1,
+          word_kr: "축제",
+          meaning_jp: "おまつり、祝祭（しゅくさい）",
+          meaning_zh: "祭典",
+          fail_count: 0,
+          last_reviewed: "",
+        },
+      ];
+
+      let words = [...DEFAULT_WORDS];
+      let currentIndex = 0;
+      let boxes = []; // { targetChar, canvas, ctx, frame, strokes: [ [ {x,y}, ... ] ], hasInk }
+
+      const apiUrlInput = document.getElementById("apiUrlInput");
+      const configPanel = document.getElementById("configPanel");
+      const statusLine = document.getElementById("statusLine");
+      const progressText = document.getElementById("progressText");
+      const failText = document.getElementById("failText");
+      const meaningZh = document.getElementById("meaningZh");
+      const meaningJp = document.getElementById("meaningJp");
+      const boxesWrap = document.getElementById("boxesWrap");
+      const resultBox = document.getElementById("resultBox");
+      const submitBtn = document.getElementById("submitBtn");
+
+      function getApiUrl() {
+        return localStorage.getItem(STORAGE_KEY_API) || "";
+      }
+
+      function setStatus(msg) {
+        statusLine.textContent = msg;
+      }
+
+      // 載入 Google Sheets 單字
+      async function syncWords() {
+        const apiUrl = getApiUrl().trim();
+        if (!apiUrl) {
+          setStatus(
+            "請先點「設定 API」貼上 Google Apps Script 的 /exec 網址。",
+          );
+          return;
+        }
+        setStatus("同步試算表中...");
+        try {
+          const res = await fetch(apiUrl);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!Array.isArray(data) || data.length === 0) {
+            setStatus("試算表連線成功，但目前沒有單字資料。");
+            return;
+          }
+          words = data
+            .map((item) => ({
+              id: item.id,
+              word_kr: String(item.word_kr || "").trim(),
+              meaning_jp: String(item.meaning_jp || "").trim(),
+              meaning_zh: String(item.meaning_zh || "").trim(),
+              fail_count: Number(item.fail_count) || 0,
+              last_reviewed: String(item.last_reviewed || ""),
+            }))
+            .filter((item) => item.word_kr.length > 0);
+
+          currentIndex = 0;
+          renderQuestion();
+          setStatus(`同步成功！共載入 ${words.length} 個單字。`);
+        } catch (err) {
+          setStatus(
+            "同步失敗：" +
+              err.message +
+              "（請確認網址為 /exec 且權限設為「所有人」）",
+          );
+        }
+      }
+
+      // 回寫對錯與日期到 Google Sheets
+      async function reportResultToSheet(wordId, isCorrect) {
+        const apiUrl = getApiUrl().trim();
+        if (!apiUrl) return;
+        try {
+          await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ id: wordId, isCorrect }),
+          });
+        } catch (err) {
+          console.warn("回寫失敗:", err);
+        }
+      }
+
+      function renderQuestion() {
+        const word = words[currentIndex];
+        if (!word) return;
+
+        progressText.textContent = `第 ${currentIndex + 1} / ${words.length} 題`;
+        failText.textContent = `錯誤次數：${word.fail_count}｜上次複習：${word.last_reviewed || "-"}`;
+        meaningZh.textContent = word.meaning_zh || "（無中文提示）";
+        meaningJp.textContent = word.meaning_jp || "";
+        resultBox.className = "result-box";
+        resultBox.innerHTML = "";
+
+        boxesWrap.innerHTML = "";
+        boxes = [];
+
+        const chars = Array.from(word.word_kr);
+        chars.forEach((ch, idx) => {
+          const boxEl = document.createElement("div");
+          boxEl.className = "char-box";
+
+          const frame = document.createElement("div");
+          frame.className = "canvas-frame";
+
+          const canvas = document.createElement("canvas");
+          canvas.width = 150;
+          canvas.height = 150;
+          frame.appendChild(canvas);
+
+          const ctx = canvas.getContext("2d");
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#0f172a";
+
+          const boxState = {
+            targetChar: ch,
+            canvas,
+            ctx,
+            frame,
+            strokes: [],
+            hasInk: false,
+          };
+
+          let drawing = false;
+          let currentStroke = null;
+
+          function getPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+              x: (e.clientX - rect.left) * scaleX,
+              y: (e.clientY - rect.top) * scaleY,
+            };
+          }
+
+          canvas.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            canvas.setPointerCapture(e.pointerId);
+            drawing = true;
+            const pt = getPoint(e);
+            currentStroke = [pt];
+            boxState.strokes.push(currentStroke);
+            boxState.hasInk = true;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+            ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+            ctx.stroke();
+          });
+
+          canvas.addEventListener("pointermove", (e) => {
+            if (!drawing) return;
+            e.preventDefault();
+            const pt = getPoint(e);
+            currentStroke.push(pt);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+          });
+
+          function stopDraw() {
+            drawing = false;
+            currentStroke = null;
+          }
+
+          canvas.addEventListener("pointerup", stopDraw);
+          canvas.addEventListener("pointercancel", stopDraw);
+
+          const actions = document.createElement("div");
+          actions.className = "box-actions";
+
+          const label = document.createElement("span");
+          label.textContent = `第 ${idx + 1} 字`;
+
+          const clearBtn = document.createElement("button");
+          clearBtn.textContent = "清除";
+          clearBtn.addEventListener("click", () => {
+            clearBox(boxState);
+          });
+
+          actions.appendChild(label);
+          actions.appendChild(clearBtn);
+          boxEl.appendChild(frame);
+          boxEl.appendChild(actions);
+          boxesWrap.appendChild(boxEl);
+
+          boxes.push(boxState);
+        });
+      }
+
+      function clearBox(box) {
+        box.ctx.clearRect(0, 0, box.canvas.width, box.canvas.height);
+        box.strokes = [];
+        box.hasInk = false;
+        box.frame.classList.remove("ok", "bad");
+      }
+
+      // 呼叫 Google Input Tools 韓文手寫辨識 API（免金鑰）
+      async function recognizeSingleBox(box) {
+        if (!box.hasInk || box.strokes.length === 0) return "";
+
+        const ink = box.strokes.map((stroke) => [
+          stroke.map((p) => Math.round(p.x)),
+          stroke.map((p) => Math.round(p.y)),
+          stroke.map((_, i) => i * 10),
+        ]);
+
+        const payload = {
+          app_version: 0.4,
+          api_level: "537.36",
+          device: "web",
+          input_type: 0,
+          options: "enable_pre_space",
+          requests: [
+            {
+              writing_guide: {
+                writing_area_width: 150,
+                writing_area_height: 150,
+              },
+              ink: ink,
+              language: "ko",
+            },
+          ],
+        };
+
+        const res = await fetch(
+          "https://inputtools.google.com/request?itc=ko-t-i0-handwrit&app=translate",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          },
+        );
+
+        const data = await res.json();
+        if (
+          data &&
+          data[0] === "SUCCESS" &&
+          data[1] &&
+          data[1][0] &&
+          data[1][0][1]
+        ) {
+          return data[1][0][1][0] || "";
+        }
+        return "";
+      }
+
+      async function handleSubmit() {
+        const word = words[currentIndex];
+        if (!word) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "辨識中...";
+        resultBox.className = "result-box";
+
+        try {
+          const recognizedChars = [];
+          const details = [];
+          let allCorrect = true;
+
+          for (let i = 0; i < boxes.length; i++) {
+            const box = boxes[i];
+            const guess = await recognizeSingleBox(box);
+            recognizedChars.push(guess || "□");
+            const ok = guess === box.targetChar;
+            if (!ok) allCorrect = false;
+
+            box.frame.classList.remove("ok", "bad");
+            box.frame.classList.add(ok ? "ok" : "bad");
+
+            details.push(
+              `第 ${i + 1} 格：辨識為「${guess || "空白"}」${ok ? " ✅" : ` ❌（正解：${box.targetChar}）`}`,
+            );
+          }
+
+          const combined = recognizedChars.join("");
+          resultBox.className = "result-box show";
+          resultBox.innerHTML = `
+          <div class="${allCorrect ? "result-ok" : "result-bad"}" style="font-size:1.1rem;margin-bottom:6px;">
+            ${allCorrect ? "整詞完全正確！" : "有字寫錯或未辨識成功"}
+          </div>
+          <div style="margin-bottom:6px;">辨識組合詞：<strong>${combined}</strong> ｜ 正解：<strong>${word.word_kr}</strong></div>
+          <div style="font-size:0.9rem;line-height:1.6;">${details.join("<br>")}</div>
+        `;
+
+          // 更新本地與試算表
+          if (!allCorrect) {
+            word.fail_count += 1;
+          }
+          word.last_reviewed = new Date().toISOString().slice(0, 10);
+          failText.textContent = `錯誤次數：${word.fail_count}｜上次複習：${word.last_reviewed}`;
+
+          await reportResultToSheet(word.id, allCorrect);
+        } catch (err) {
+          resultBox.className = "result-box show";
+          resultBox.innerHTML = `<div class="result-bad">辨識失敗：${err.message}</div>`;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "送出檢查";
+        }
+      }
+
+      // 事件綁定
+      document
+        .getElementById("toggleConfigBtn")
+        .addEventListener("click", () => {
+          configPanel.classList.toggle("open");
+          apiUrlInput.value = getApiUrl();
+        });
+
+      document.getElementById("saveApiBtn").addEventListener("click", () => {
+        localStorage.setItem(STORAGE_KEY_API, apiUrlInput.value.trim());
+        configPanel.classList.remove("open");
+        syncWords();
+      });
+
+      document.getElementById("syncBtn").addEventListener("click", syncWords);
+
+      document.getElementById("clearAllBtn").addEventListener("click", () => {
+        boxes.forEach(clearBox);
+        resultBox.className = "result-box";
+      });
+
+      document
+        .getElementById("submitBtn")
+        .addEventListener("click", handleSubmit);
+
+      document.getElementById("showAnswerBtn").addEventListener("click", () => {
+        const word = words[currentIndex];
+        resultBox.className = "result-box show";
+        resultBox.innerHTML = `正解：<strong>${word.word_kr}</strong>（${word.meaning_zh}）`;
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        currentIndex = (currentIndex + 1) % words.length;
+        renderQuestion();
+      });
+
+      // 初始化
+      apiUrlInput.value = getApiUrl();
+      renderQuestion();
+      if (getApiUrl()) {
+        syncWords();
+      }
+    </script>
+  </body>
+</html>
