@@ -334,6 +334,36 @@
       }
 
       // 載入 Google Sheets 單字
+      function getReviewTimestamp(dateStr) {
+        if (!dateStr) return null;
+        const t = Date.parse(String(dateStr).trim());
+        return Number.isNaN(t) ? null : t;
+      }
+
+      function sortWordsForReview(list) {
+        return [...list].sort((a, b) => {
+          const aTime = getReviewTimestamp(a.last_reviewed);
+          const bTime = getReviewTimestamp(b.last_reviewed);
+
+          // 1. 沒有 last_reviewed 的最優先
+          const aNever = aTime === null;
+          const bNever = bTime === null;
+          if (aNever !== bNever) return aNever ? -1 : 1;
+
+          // 2. 兩者都已複習過：fail_count 高的優先
+          const failDiff =
+            (Number(b.fail_count) || 0) - (Number(a.fail_count) || 0);
+          if (failDiff !== 0) return failDiff;
+
+          // 3. fail_count 相同：較早複習（時間戳較小）的優先
+          if (aTime !== null && bTime !== null && aTime !== bTime) {
+            return aTime - bTime;
+          }
+
+          // 4. 最後依 id 維持穩定順序
+          return (Number(a.id) || 0) - (Number(b.id) || 0);
+        });
+      }
       async function syncWords() {
         const apiUrl = getApiUrl().trim();
         if (!apiUrl) {
@@ -351,7 +381,7 @@
             setStatus("試算表連線成功，但目前沒有單字資料。");
             return;
           }
-          words = data
+          const parsedWords = data
             .map((item) => ({
               id: item.id,
               word_kr: String(item.word_kr || "").trim(),
@@ -363,6 +393,7 @@
             }))
             .filter((item) => item.word_kr.length > 0);
 
+          words = sortWordsForReview(parsedWords);
           currentIndex = 0;
           renderQuestion();
           setStatus(`同步成功！共載入 ${words.length} 個單字。`);
