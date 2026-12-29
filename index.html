@@ -357,6 +357,7 @@
               word_kr: String(item.word_kr || "").trim(),
               meaning_jp: String(item.meaning_jp || "").trim(),
               meaning_zh: String(item.meaning_zh || "").trim(),
+              notes: String(item.notes || "").trim(),
               fail_count: Number(item.fail_count) || 0,
               last_reviewed: String(item.last_reviewed || ""),
             }))
@@ -373,7 +374,13 @@
           );
         }
       }
-
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
       // 回寫對錯與日期到 Google Sheets
       async function reportResultToSheet(wordId, isCorrect) {
         const apiUrl = getApiUrl().trim();
@@ -583,13 +590,20 @@
           }
 
           const combined = recognizedChars.join("");
+          const notesHtml = word.notes
+            ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;font-size:0.9rem;line-height:1.65;color:#334155;">
+                <strong>筆記：</strong><br>${escapeHtml(word.notes).replace(/\r?\n/g, "<br>")}
+              </div>`
+            : "";
+
           resultBox.className = "result-box show";
           resultBox.innerHTML = `
           <div class="${allCorrect ? "result-ok" : "result-bad"}" style="font-size:1.1rem;margin-bottom:6px;">
             ${allCorrect ? "整詞完全正確！" : "有字寫錯或未辨識成功"}
           </div>
-          <div style="margin-bottom:6px;">辨識組合詞：<strong>${combined}</strong> ｜ 正解：<strong>${word.word_kr}</strong></div>
+          <div style="margin-bottom:6px;">辨識組合詞：<strong>${escapeHtml(combined)}</strong> ｜ 正解：<strong>${escapeHtml(word.word_kr)}</strong></div>
           <div style="font-size:0.9rem;line-height:1.6;">${details.join("<br>")}</div>
+          ${notesHtml}
         `;
 
           // 更新本地與試算表
